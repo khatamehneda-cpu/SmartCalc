@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>SmartCalc</title>
+<style>
+:root {
+  --bg: #0b0614;
+  --bg2: #130a22;
+  --bg3: #1c1033;
+  --card: #1a0f2e;
+  --border: #2d1b4e;
+  --accent: #a855f7;
+  --accent2: #7c3aed;
+  --cyan: #22d3ee;
+  --blue: #3b82f6;
+  --green: #22c55e;
+  --red: #f43f5e;
+  --text: #f5f3ff;
+  --text2: #a78bfa;
+  --text3: #6b7280;
+  --glow: 0 0 20px rgba(168, 85, 247, 0.35);
+  --radius: 16px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --nav-h: 72px;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Arabic', 'Noto Sans SC', 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  background: radial-gradient(ellipse at top, #1a0a2e 0%, var(--bg) 60%);
+}
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 8px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+.header-left, .header-right { display:flex; align-items:center; gap:8px; }
+.logo-area { text-align:center; flex:1; }
+.logo-icon {
+  width: 32px; height: 32px;
+  margin: 0 auto 2px;
+  background: linear-gradient(135deg, var(--accent), var(--cyan));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  box-shadow: var(--glow);
+}
+.logo-title { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+.logo-sub { font-size: 10px; color: var(--text2); opacity: 0.8; }
+.icon-btn {
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.icon-btn:active { transform: scale(0.92); background: var(--accent2); color: #fff; }
+.lang-chip {
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 4px;
+}
+.page {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 14px;
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 8px);
+}
+.page.active { display: flex; }
+.calc-display {
+  background: linear-gradient(180deg, #150a28, #0d0618);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px 18px 14px;
+  margin-bottom: 12px;
+  box-shadow: inset 0 2px 12px rgba(0,0,0,.4), 0 0 30px rgba(168,85,247,.12);
+  position: relative;
+  min-height: 110px;
+}
+.expr-line {
+  font-size: 14px;
+  color: var(--text2);
+  text-align: right;
+  min-height: 20px;
+  opacity: .85;
+  word-break: break-all;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  direction: ltr;
+}
+.result-line {
+  font-size: 42px;
+  font-weight: 300;
+  text-align: right;
+  font-family: 'SF Mono', 'Cascadia Code', monospace;
+  letter-spacing: -1px;
+  margin-top: 4px;
+  word-break: break-all;
+  line-height: 1.15;
+  direction: ltr;
+  text-shadow: 0 0 20px rgba(168,85,247,.3);
+}
+.result-line.small { font-size: 28px; }
+.result-line.tiny { font-size: 20px; }
+.deg-badge {
+  position: absolute;
+  left: 14px; bottom: 14px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(168,85,247,.15);
+  border: 1px solid rgba(168,85,247,.3);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.btn-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+}
+.btn {
+  border: none;
+  border-radius: 14px;
+  background: var(--bg3);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .12s;
+  border: 1px solid transparent;
+  user-select: none;
+  position: relative;
+  min-height: 48px;
+}
+.btn:active { transform: scale(0.94); }
+.btn.fn { font-size: 13px; color: #c4b5fd; background: #1e1235; }
+.btn.mem { font-size: 12px; color: #67e8f9; background: #0f2a2e; }
+.btn.op { color: #93c5fd; background: #1a2a4a; font-size: 20px; }
+.btn.eq {
+  background: linear-gradient(135deg, #2563eb, #3b82f6);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  box-shadow: 0 0 18px rgba(59,130,246,.45);
+}
+.btn.clr { color: #fda4af; background: #3f1a2a; }
+.btn.accent-purple {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(168,85,247,.4);
+}
+.bottom-nav {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: calc(var(--nav-h) + var(--safe-b));
+  padding-bottom: var(--safe-b);
+  background: linear-gradient(180deg, transparent, rgba(11,6,20,.95) 20%, var(--bg2));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  padding: 0 6px 8px;
+  z-index: 50;
+  border-top: 1px solid rgba(168,85,247,.12);
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 10px;
+  font-weight: 500;
+  transition: color .2s;
+  border: none;
+  background: none;
+}
+.nav-item .nav-icon { font-size: 22px; line-height: 1; }
+.nav-item.active { color: var(--accent); }
+.nav-item.center { position: relative; top: -14px; }
+.nav-item.center .nav-icon-wrap {
+  width: 56px; height: 56px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 6px 24px rgba(168,85,247,.5);
+  color: #fff;
+  border: 2px solid rgba(255,255,255,.15);
+}
+.nav-item.center span { color: var(--accent); font-weight: 600; }
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0 14px;
+}
+.page-title { font-size: 20px; font-weight: 700; }
+.history-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+.history-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background .15s;
+}
+.history-item:active { background: var(--bg3); }
+.h-expr { font-size: 13px; color: var(--text2); font-family: monospace; direction: ltr; text-align: left; }
+.h-result { font-size: 18px; color: var(--cyan); font-family: monospace; margin-top: 2px; direction: ltr; text-align: left; }
+.h-time { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text3);
+  gap: 10px;
+  font-size: 14px;
+}
+.photo-page { overflow-y: auto; }
+.mode-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.mode-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all .2s;
+}
+.mode-card.selected {
+  border-color: var(--accent);
+  background: rgba(168,85,247,.12);
+  box-shadow: 0 0 16px rgba(168,85,247,.25);
+}
+.mode-card .mode-icon { font-size: 28px; margin-bottom: 6px; }
+.mode-card .mode-name { font-size: 14px; font-weight: 700; }
+.mode-card .mode-desc { font-size: 11px; color: var(--text3); margin-top: 4px; line-height: 1.3; }
+.upload-zone {
+  background: var(--card);
+  border: 2px dashed rgba(168,85,247,.4);
+  border-radius: 18px;
+  padding: 28px 16px;
+  text-align: center;
+  margin-bottom: 14px;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+  overflow: hidden;
+}
+.upload-zone.has-image { border-style: solid; padding: 0; }
+.upload-zone .upload-icon { font-size: 42px; margin-bottom: 8px; opacity: .7; }
+.upload-zone .upload-text { font-size: 14px; font-weight: 600; }
+.upload-zone .upload-hint { font-size: 12px; color: var(--text3); margin-top: 6px; }
+.upload-preview {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  display: block;
+  border-radius: 16px;
+}
+.upload-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.btn-sm {
+  flex: 1;
+  min-width: 100px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-sm.primary {
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  border: none;
+  color: #fff;
+  box-shadow: 0 0 14px rgba(168,85,247,.35);
+}
+.btn-sm:disabled { opacity: .45; pointer-events: none; }
+.photo-result {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+.photo-result.show { display: flex; }
+.answer-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+}
+.answer-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.answer-expr { font-size: 16px; font-family: monospace; direction: ltr; margin-bottom: 8px; }
+.answer-final {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--green);
+  font-family: monospace;
+  direction: ltr;
+  text-shadow: 0 0 16px rgba(34,197,94,.35);
+}
+.step-card {
+  background: var(--bg3);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--accent);
+}
+.step-num { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+.step-text { font-size: 13px; line-height: 1.45; }
+.step-result { font-size: 14px; font-family: monospace; color: var(--cyan); margin-top: 4px; direction: ltr; }
+.processing-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: rgba(11,6,20,.92);
+  z-index: 100;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+.processing-overlay.show { display: flex; }
+.proc-spinner {
+  width: 56px; height: 56px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+  margin-bottom: 18px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.proc-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.proc-status { font-size: 13px; color: var(--text2); margin-bottom: 16px; min-height: 20px; }
+.proc-bar {
+  width: 80%;
+  height: 6px;
+  background: var(--bg3);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.proc-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--cyan));
+  width: 0%;
+  transition: width .4s;
+  border-radius: 3px;
+}
+.proc-note { font-size: 11px; color: var(--text3); max-width: 280px; line-height: 1.4; }
+.notice-box {
+  background: rgba(168,85,247,.1);
+  border: 1px solid rgba(168,85,247,.3);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text2);
+  margin-bottom: 14px;
+}
+.notice-box strong { color: var(--accent); }
+.manual-input-wrap { display: none; margin-top: 12px; }
+.manual-input-wrap.show { display: block; }
+.manual-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  font-family: monospace;
+  direction: ltr;
+  outline: none;
+}
+.manual-input:focus { border-color: var(--accent); }
+.settings-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 20px;
+}
+.setting-section { margin-bottom: 20px; }
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.setting-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(45,27,78,.6);
+  cursor: pointer;
+  gap: 12px;
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-row:active { background: rgba(168,85,247,.08); }
+.setting-label { font-size: 14px; font-weight: 500; }
+.toggle {
+  width: 46px; height: 26px;
+  background: var(--bg3);
+  border-radius: 13px;
+  position: relative;
+  flex-shrink: 0;
+  transition: background .2s;
+  border: 1px solid var(--border);
+}
+.toggle.on { background: var(--accent); border-color: var(--accent); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: transform .2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,.3);
+}
+.toggle.on::after { transform: translateX(20px); }
+.lang-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+}
+.lang-opt {
+  padding: 12px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--bg3);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+}
+.lang-opt.selected {
+  border-color: var(--accent);
+  background: rgba(168,85,247,.18);
+  color: var(--accent);
+  box-shadow: 0 0 12px rgba(168,85,247,.25);
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px;
+}
+.theme-opt {
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.theme-opt.selected { border-color: var(--accent); box-shadow: 0 0 10px rgba(168,85,247,.3); }
+.select-val {
+  font-size: 13px;
+  color: var(--text2);
+  display: flex; align-items: center; gap: 4px;
+}
+.toast {
+  position: fixed;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 16px);
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--bg3);
+  color: var(--text);
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  z-index: 200;
+  transition: transform .3s;
+  max-width: 90%;
+  text-align: center;
+  box-shadow: 0 8px 30px rgba(0,0,0,.4);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+[dir="rtl"] .expr-line,
+[dir="rtl"] .result-line,
+[dir="rtl"] .h-expr,
+[dir="rtl"] .h-result,
+[dir="rtl"] .answer-expr,
+[dir="rtl"] .answer-final,
+[dir="rtl"] .step-result { text-align: left; }
+[dir="rtl"] .setting-row { flex-direction: row-reverse; }
+[dir="rtl"] .page-header { flex-direction: row-reverse; }
+body.theme-blue { --accent: #3b82f6; --accent2: #2563eb; --text2: #93c5fd; }
+body.theme-cyan { --accent: #06b6d4; --accent2: #0891b2; --text2: #67e8f9; }
+body.theme-emerald { --accent: #10b981; --accent2: #059669; --text2: #6ee7b7; }
+body.theme-rose { --accent: #f43f5e; --accent2: #e11d48; --text2: #fda4af; }
+body.theme-amoled { --bg: #000; --bg2: #050505; --bg3: #111; --card: #0a0a0a; --border: #222; }
+body.theme-light {
+  --bg: #f5f3ff; --bg2: #ede9fe; --bg3: #e0e7ff; --card: #fff;
+  --border: #c4b5fd; --text: #1e1b4b; --text2: #6d28d9; --text3: #6b7280;
+}
+
+.timer-overlay{display:none;position:absolute;inset:0;z-index:150;background:rgba(11,6,20,.98);padding:18px;overflow:auto;flex-direction:column;align-items:center;gap:14px}
+.timer-overlay.show{display:flex}.timer-top{width:100%;display:flex;justify-content:flex-end}
+.timer-image{max-width:100%;max-height:42vh;object-fit:contain;border-radius:16px;border:1px solid var(--border);cursor:zoom-in}
+.timer-count{font-size:48px;font-weight:800;color:var(--cyan);font-variant-numeric:tabular-nums}
+.timer-caption{font-size:14px;color:var(--text2);text-align:center}
+.timer-answer{width:100%;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;display:none}
+.timer-answer.show{display:block}.timer-answer strong{color:var(--green);font-size:24px}
+.image-zoom{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:300;align-items:center;justify-content:center;padding:16px}
+.image-zoom.show{display:flex}.image-zoom img{max-width:100%;max-height:100%;object-fit:contain}
+.upload-preview-wrap{position:relative}.remove-image-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:#e11d48;color:white;font-size:23px;cursor:pointer}
+.settings-exit{min-width:76px}.hidden { display: none !important; }
+.sr-only { position: absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+
+/* Mobile-first layout refinements */
+@media (max-width: 600px) {
+  html, body { width:100%; min-width:0; height:100%; height:100dvh; }
+  body { overflow:hidden; }
+  #app {
+    width:100%;
+    max-width:none;
+    height:100%;
+    height:100dvh;
+    min-height:0;
+    margin:0;
+    padding-top:env(safe-area-inset-top, 0px);
+  }
+  .app-header {
+    padding: max(8px, env(safe-area-inset-top, 0px)) 12px 7px;
+    min-height:56px;
+  }
+  .logo-title { font-size:16px; }
+  .page {
+    min-height:0;
+    padding-left:12px;
+    padding-right:12px;
+    padding-bottom:calc(var(--nav-h) + var(--safe-b) + 10px);
+  }
+  .calc-display {
+    padding:12px 14px;
+    min-height:92px;
+    margin-bottom:9px;
+    border-radius:17px;
+  }
+  .result-line { font-size:clamp(28px, 8vw, 38px); }
+  .result-line.small { font-size:25px; }
+  .result-line.tiny { font-size:19px; }
+  .btn-grid { gap:6px; }
+  .btn {
+    min-height:clamp(42px, 7.2vh, 58px);
+    border-radius:12px;
+    font-size:clamp(14px, 4vw, 17px);
+  }
+  .btn.fn { font-size:clamp(10px, 3vw, 13px); }
+  .btn.mem { font-size:11px; }
+  .btn.op { font-size:19px; }
+  .btn.eq { font-size:21px; }
+  .bottom-nav, nav.bottom-nav {
+    padding-bottom:calc(6px + var(--safe-b));
+  }
+  .timer-overlay {
+    position:fixed;
+    padding:calc(12px + env(safe-area-inset-top, 0px)) 14px calc(14px + var(--safe-b));
+    gap:12px;
+  }
+  .timer-image { max-height:36vh; }
+  .timer-count { font-size:clamp(38px, 11vw, 48px); }
+  .image-zoom { padding:8px; }
+  input, textarea, select, button { max-width:100%; }
+  .settings-exit { min-width:68px; }
+  /* Secondary screens can scroll instead of clipping on short phone displays. */
+  .page:not(.active) { overflow:hidden; }
+}
+@media (max-width: 380px) {
+  .app-header { padding-left:9px; padding-right:9px; }
+  .page { padding-left:9px; padding-right:9px; }
+  .lang-chip { padding:5px 8px; font-size:11px; }
+  .icon-btn { width:35px; height:35px; }
+  .btn-grid { gap:4px; }
+  .btn { min-height:40px; }
+}
+@media (max-height: 700px) and (max-width: 600px) {
+  .app-header { min-height:49px; padding-top:5px; padding-bottom:4px; }
+  .logo-icon { width:27px; height:27px; font-size:14px; }
+  .logo-title { font-size:14px; }
+  .logo-sub { display:none; }
+  .calc-display { min-height:76px; padding:8px 12px; margin-bottom:6px; }
+  .result-line { font-size:clamp(25px, 7vw, 32px); }
+  .btn { min-height:36px; }
+}
+
+
+/* Scrollable calculator workspace */
+#pageCalc {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+#pageCalc .btn-grid {
+  flex: 0 0 auto;
+}
+@media (max-width: 600px) {
+  #pageCalc {
+    padding-bottom: calc(var(--nav-h) + var(--safe-b) + 18px);
+    scroll-padding-bottom: calc(var(--nav-h) + var(--safe-b) + 18px);
+  }
+  #pageCalc .calc-display { flex: 0 0 auto; }
+  #pageCalc .btn-grid { min-height: max-content; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="app-header">
+    <div class="header-left">
+      <button class="icon-btn" id="btnSettingsQuick" title="Settings">⚙</button>
+    </div>
+    <div class="logo-area">
+      <div class="logo-icon">🧮</div>
+      <div class="logo-title" data-i18n="appName">SmartCalc</div>
+      <div class="logo-sub" data-i18n="appTagline">More Than a Calculator</div>
+    </div>
+    <div class="header-right">
+      <button class="lang-chip" id="langChip">🌐 English</button>
+      <button class="icon-btn" id="btnHistoryQuick" title="History">🕒</button>
+    </div>
+  </header>
+
+  <div class="page active" id="pageCalc">
+    <div class="calc-display">
+      <div class="expr-line" id="expression"></div>
+      <div class="result-line" id="result">0</div>
+      <div class="deg-badge" id="degBadge">DEG</div>
+    </div>
+    <div class="btn-grid" id="btnGrid">
+      <button class="btn mem" data-a="mc">MC</button>
+      <button class="btn mem" data-a="mr">MR</button>
+      <button class="btn mem" data-a="mplus">M+</button>
+      <button class="btn mem" data-a="mminus">M−</button>
+      <button class="btn mem" data-a="ms">MS</button>
+      <button class="btn fn" data-a="%">%</button>
+      <button class="btn fn" data-a="sqrt">√</button>
+      <button class="btn fn" data-a="square">x²</button>
+      <button class="btn fn" data-a="pow">xʸ</button>
+      <button class="btn fn" data-a="reciprocal">1/x</button>
+      <button class="btn fn" data-a="sin">sin</button>
+      <button class="btn fn" data-a="cos">cos</button>
+      <button class="btn fn" data-a="tan">tan</button>
+      <button class="btn fn" data-a="log">log</button>
+      <button class="btn fn" data-a="ln">ln</button>
+      <button class="btn clr" data-a="ac">C</button>
+      <button class="btn clr accent-purple" data-a="ce">CE</button>
+      <button class="btn clr" data-a="backspace">⌫</button>
+      <button class="btn op" data-a="divide">÷</button>
+      <button class="btn op" data-a="multiply">×</button>
+      <button class="btn" data-v="7">7</button>
+      <button class="btn" data-v="8">8</button>
+      <button class="btn" data-v="9">9</button>
+      <button class="btn op" data-a="subtract">−</button>
+      <button class="btn op" data-a="add">+</button>
+      <button class="btn" data-v="4">4</button>
+      <button class="btn" data-v="5">5</button>
+      <button class="btn" data-v="6">6</button>
+      <button class="btn fn" data-a="(">(</button>
+      <button class="btn fn" data-a=")">)</button>
+      <button class="btn" data-v="1">1</button>
+      <button class="btn" data-v="2">2</button>
+      <button class="btn" data-v="3">3</button>
+      <button class="btn fn" data-a="pi">π</button>
+      <button class="btn fn" data-a="e">e</button>
+      <button class="btn" data-v="0">0</button>
+      <button class="btn" data-v=".">.</button>
+      <button class="btn fn" data-a="negate">+/−</button>
+      <button class="btn fn" data-a="fact">x!</button>
+      <button class="btn eq" data-a="equals">=</button>
+    </div>
+  </div>
+
+  <div class="page" id="pageHistory">
+    <div class="page-header">
+      <div class="page-title" data-i18n="history">History</div>
+      <button class="btn-sm" id="clearHistoryBtn" data-i18n="clearAll">Clear All</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="empty-state" id="historyEmpty">
+        <div style="font-size:36px;opacity:.4">🕒</div>
+        <div data-i18n="noHistory">No calculations yet</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page photo-page" id="pagePhoto">
+    <div class="page-header">
+      <div class="page-title" data-i18n="photoSolver">Photo Math Solver</div>
+    </div>
+    <div class="notice-box" id="photoNotice">
+      <strong data-i18n="photoNoticeTitle">AI Photo Solver</strong><br>
+      <span data-i18n="photoNoticeText">Upload a photo of a math problem. Full AI recognition of complex layouts needs a backend service. You can also type the expression manually.</span>
+    </div>
+    <div class="answer-label" style="margin:0 0 8px" data-i18n="solveMethod">Choose a solving method</div>
+    <div class="mode-cards">
+      <div class="mode-card selected" data-mode="technical" id="modeTech">
+        <div class="mode-icon">⚡</div>
+        <div class="mode-name" data-i18n="modeTechnical">Technical</div>
+        <div class="mode-desc" data-i18n="modeTechnicalDesc">Concise formula & answer</div>
+      </div>
+      <div class="mode-card" data-mode="procedural" id="modeProc">
+        <div class="mode-icon">📋</div>
+        <div class="mode-name" data-i18n="modeProcedural">Procedural</div>
+        <div class="mode-desc" data-i18n="modeProceduralDesc">Step-by-step explanation</div>
+      </div>
+    </div>
+    <div class="upload-zone" id="uploadZone">
+      <div id="uploadPlaceholder">
+        <div class="upload-icon">📷</div>
+        <div class="upload-text" data-i18n="selectImage">Select an image from gallery</div>
+        <div class="upload-hint" data-i18n="supportedFormats">Supports JPG, PNG, WEBP • Math expressions</div>
+      </div>
+      <div class="upload-preview-wrap"><img id="uploadPreview" class="upload-preview hidden" alt="preview"><button class="remove-image-x hidden" id="removeImageX" aria-label="Remove image">×</button></div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" capture="environment" class="sr-only">
+    <div class="upload-actions">
+      <button class="btn-sm" id="btnGallery" data-i18n="gallery">Gallery</button>
+      <button class="btn-sm" id="btnCamera" data-i18n="camera">Camera</button>
+      <button class="btn-sm" id="btnRemoveImg" data-i18n="remove" disabled>Remove</button>
+    </div>
+    <div class="manual-input-wrap show" id="manualWrap">
+      <div style="font-size:12px;color:var(--text2);margin:12px 0 6px" data-i18n="orTypeExpr">Or type the expression:</div>
+      <input type="text" class="manual-input" id="manualExpr" placeholder="e.g. 125 × 8 + 36" dir="ltr">
+    </div>
+    <div class="upload-actions" style="margin-top:14px">
+      <button class="btn-sm primary" id="btnProcess" data-i18n="processImage" disabled>Process</button>
+    </div>
+    <div class="photo-result" id="photoResult">
+      <div class="answer-card">
+        <div class="answer-label" data-i18n="detectedExpr">Detected Expression</div>
+        <div class="answer-expr" id="detectedExpr">—</div>
+        <div class="answer-label" style="margin-top:10px" data-i18n="finalAnswer">Final Answer</div>
+        <div class="answer-final" id="finalAnswer">—</div>
+      </div>
+      <div id="stepsContainer"></div>
+      <div class="upload-actions">
+        <button class="btn-sm" id="btnCopyAns" data-i18n="copyAnswer">Copy</button>
+        <button class="btn-sm" id="btnSaveSol" data-i18n="saveSolution">Save</button>
+        <button class="btn-sm primary" id="btnAnother" data-i18n="solveAnother">Solve Another</button>
+      </div>
+    </div>
+    <div class="processing-overlay" id="procOverlay">
+      <div class="proc-spinner"></div>
+      <div class="proc-title" data-i18n="processing">Processing…</div>
+      <div class="proc-status" id="procStatus">Image Analysis</div>
+      <div class="proc-bar"><div class="proc-bar-fill" id="procBar"></div></div>
+      <div class="proc-note" data-i18n="procNote">Real processing in progress. Complex images may need an AI backend.</div>
+    </div>
+  </div>
+
+  <div class="page" id="pageSettings">
+    <div class="page-header">
+      <div class="page-title" data-i18n="settings">Settings</div>
+      <button class="btn-sm settings-exit" id="btnExitSettings" data-i18n="exit">Exit</button>
+    </div>
+    <div class="settings-scroll">
+      <div class="setting-section">
+        <div class="section-title" data-i18n="language">Language</div>
+        <div class="setting-card">
+          <div class="lang-grid" id="langGrid"></div>
+        </div>
+      </div>
+      <div class="setting-section">
+        <div class="section-title" data-i18n="appearance">Appearance</div>
+        <div class="setting-card">
+          <div class="theme-grid" id="themeGrid"></div>
+          <div class="setting-row">
+            <div><div class="setting-label" data-i18n="fontSize">Font Size</div></div>
+            <select id="fontSizeSelect" class="select-val" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text)">
+              <option value="14">S</option>
+              <option value="16" selected>M</option>
+              <option value="18">L</option>
+              <option value="20">XL</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="setting-section">
+        <div class="section-title" data-i18n="calculator">Calculator</div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="decimalPrecision">Decimal Precision</div>
+            <select id="precisionSelect" class="select-val" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text)">
+              <option value="6">6</option>
+              <option value="8" selected>8</option>
+              <option value="10">10</option>
+              <option value="12">12</option>
+              <option value="15">15</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="defaultAngle">Default Angle Mode</div>
+            <select id="angleSelect" class="select-val" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text)">
+              <option value="deg">DEG</option>
+              <option value="rad">RAD</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label" data-i18n="thousandsSep">Thousands Separator</div></div>
+            <div class="toggle" id="toggleThousands"></div>
+          </div>
+        </div>
+      </div>
+      <div class="setting-section">
+        <div class="section-title" data-i18n="feedback">Feedback</div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="sound">Button Sound</div>
+            <div class="toggle" id="toggleSound"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="vibration">Vibration</div>
+            <div class="toggle" id="toggleVibrate"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="animations">Animations</div>
+            <div class="toggle on" id="toggleAnim"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="haptic">Haptic Feedback</div>
+            <div class="toggle" id="toggleHaptic"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="reduceMotion">Reduce Motion</div>
+            <div class="toggle" id="toggleReduce"></div>
+          </div>
+        </div>
+      </div>
+      <div class="setting-section">
+        <div class="section-title" data-i18n="about">About</div>
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-label" data-i18n="version">Version</div>
+            <div class="select-val">2.0.0</div>
+          </div>
+          <div class="setting-row" id="btnResetSettings">
+            <div class="setting-label" style="color:var(--red)" data-i18n="resetSettings">Reset Settings</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="pageMore">
+    <div class="page-header">
+      <div class="page-title" data-i18n="more">More</div>
+    </div>
+    <div class="settings-scroll">
+      <div class="setting-card">
+        <div class="setting-row" onclick="app.showPage('photo')">
+          <div class="setting-label" data-i18n="photoSolver">Photo Math Solver</div>
+          <div>📷</div>
+        </div>
+        <div class="setting-row" onclick="app.showPage('history')">
+          <div class="setting-label" data-i18n="history">History</div>
+          <div>🕒</div>
+        </div>
+        <div class="setting-row" onclick="app.showPage('settings')">
+          <div class="setting-label" data-i18n="settings">Settings</div>
+          <div>⚙</div>
+        </div>
+      </div>
+      <div style="margin-top:20px;text-align:center;color:var(--text3);font-size:12px" data-i18n="privacyNote">
+        All data stays on your device. No account required.
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="calc">
+      <span class="nav-icon">🔢</span>
+      <span data-i18n="navCalc">Calculator</span>
+    </button>
+    <button class="nav-item" data-page="history">
+      <span class="nav-icon">🕒</span>
+      <span data-i18n="navHistory">History</span>
+    </button>
+    <button class="nav-item center" data-page="photo">
+      <div class="nav-icon-wrap">📷</div>
+      <span data-i18n="navPhoto">Photo</span>
+    </button>
+    <button class="nav-item" data-page="settings">
+      <span class="nav-icon">⚙</span>
+      <span data-i18n="navSettings">Settings</span>
+    </button>
+    <button class="nav-item" data-page="more">
+      <span class="nav-icon">⋯</span>
+      <span data-i18n="navMore">More</span>
+    </button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+<div class="timer-overlay" id="timerOverlay">
+ <div class="timer-top"><button class="btn-sm" id="btnExitTimer" data-i18n="exit">Exit</button></div>
+ <div class="timer-caption" data-i18n="timerTitle">Your problem is being solved</div>
+ <img id="timerImage" class="timer-image" alt="Selected math problem">
+ <div class="timer-count" id="timerCount">03:00</div>
+ <div class="timer-caption" data-i18n="timerWait">Please wait while the timer runs</div>
+ <div class="timer-answer" id="timerAnswer"></div>
+</div>
+<div class="image-zoom" id="imageZoom"><img id="zoomImage" alt="Expanded image"></div>
+<script>
+const I18N = {
+  en: {
+    exit:"Exit", solveMethod:"Choose a solving method", timerTitle:"Your problem is being solved", timerWait:"Please wait while the timer runs", timerDone:"Time is up", imageOnlyLimit:"Image selected. Automatic math recognition needs an AI/OCR service; type the expression below for an exact answer.",
+    appName:"SmartCalc", appTagline:"More Than a Calculator",
+    history:"History", clearAll:"Clear All", noHistory:"No calculations yet",
+    photoSolver:"Photo Math Solver", photoNoticeTitle:"AI Photo Solver",
+    photoNoticeText:"Upload a photo of a math problem. Full AI recognition of complex layouts needs a backend service. You can also type the expression manually.",
+    modeTechnical:"Technical", modeTechnicalDesc:"Concise formula & answer",
+    modeProcedural:"Procedural", modeProceduralDesc:"Step-by-step explanation",
+    selectImage:"Select an image from gallery", supportedFormats:"Supports JPG, PNG, WEBP • Math expressions",
+    gallery:"Gallery", camera:"Camera", remove:"Remove", orTypeExpr:"Or type the expression:",
+    processImage:"Process", processing:"Processing…",
+    procNote:"Real processing in progress. Complex images may need an AI backend.",
+    detectedExpr:"Detected Expression", finalAnswer:"Final Answer",
+    copyAnswer:"Copy", saveSolution:"Save", solveAnother:"Solve Another",
+    settings:"Settings", language:"Language", appearance:"Appearance",
+    calculator:"Calculator", feedback:"Feedback", about:"About",
+    fontSize:"Font Size", decimalPrecision:"Decimal Precision",
+    defaultAngle:"Default Angle Mode", thousandsSep:"Thousands Separator",
+    sound:"Button Sound", vibration:"Vibration", animations:"Animations",
+    haptic:"Haptic Feedback", reduceMotion:"Reduce Motion",
+    version:"Version", resetSettings:"Reset Settings",
+    more:"More", privacyNote:"All data stays on your device. No account required.",
+    navCalc:"Calculator", navHistory:"History", navPhoto:"Photo",
+    navSettings:"Settings", navMore:"More",
+    errorDivZero:"Division by zero", errorDomain:"Invalid input", errorGeneric:"Error",
+    copied:"Copied!", saved:"Saved to history", memoryCleared:"Memory cleared", memoryStored:"Stored in memory",
+    noMathFound:"No recognizable math expression found. Please type it manually.",
+    selectModeFirst:"Please select a mode first", enterExpr:"Please enter or upload an expression",
+    processingSteps:["Image Analysis","Number Recognition","Symbol Detection","Expression Reconstruction","Calculation","Verification"]
+  },
+  fa: {
+    exit:"خروج", solveMethod:"روش حل را انتخاب کنید", timerTitle:"در حال حل مسئله شما", timerWait:"لطفاً تا پایان زمان‌سنج صبر کنید", timerDone:"زمان تمام شد", imageOnlyLimit:"تصویر انتخاب شد. تشخیص خودکار ریاضی به سرویس هوش مصنوعی یا OCR نیاز دارد؛ برای پاسخ دقیق عبارت را پایین وارد کنید.",
+    appName:"اسمارت‌کالک", appTagline:"بیش از یک ماشین‌حساب",
+    history:"تاریخچه", clearAll:"پاک کردن همه", noHistory:"هنوز محاسبه‌ای نیست",
+    photoSolver:"حل‌کننده عکس ریاضی", photoNoticeTitle:"حل‌کننده عکس با هوش مصنوعی",
+    photoNoticeText:"عکس مسئله ریاضی را بارگذاری کنید. تشخیص کامل طرح‌های پیچیده نیاز به سرویس بک‌اند دارد. می‌توانید عبارت را دستی هم وارد کنید.",
+    modeTechnical:"فنی", modeTechnicalDesc:"فرمول و پاسخ مختصر",
+    modeProcedural:"گام‌به‌گام", modeProceduralDesc:"توضیح مرحله‌به‌مرحله",
+    selectImage:"انتخاب تصویر از گالری", supportedFormats:"پشتیبانی از JPG، PNG، WEBP",
+    gallery:"گالری", camera:"دوربین", remove:"حذف", orTypeExpr:"یا عبارت را تایپ کنید:",
+    processImage:"پردازش", processing:"در حال پردازش…",
+    procNote:"پردازش واقعی در جریان است. تصاویر پیچیده ممکن است به بک‌اند نیاز داشته باشند.",
+    detectedExpr:"عبارت تشخیص‌داده‌شده", finalAnswer:"پاسخ نهایی",
+    copyAnswer:"کپی", saveSolution:"ذخیره", solveAnother:"حل مورد دیگر",
+    settings:"تنظیمات", language:"زبان", appearance:"ظاهر",
+    calculator:"ماشین‌حساب", feedback:"بازخورد", about:"درباره",
+    fontSize:"اندازه فونت", decimalPrecision:"دقت اعشار",
+    defaultAngle:"حالت زاویه پیش‌فرض", thousandsSep:"جداکننده هزارگان",
+    sound:"صدای دکمه", vibration:"لرزش", animations:"انیمیشن",
+    haptic:"بازخورد لمسی", reduceMotion:"کاهش حرکت",
+    version:"نسخه", resetSettings:"بازنشانی تنظیمات",
+    more:"بیشتر", privacyNote:"همه داده‌ها روی دستگاه شما می‌ماند.",
+    navCalc:"ماشین‌حساب", navHistory:"تاریخچه", navPhoto:"عکس",
+    navSettings:"تنظیمات", navMore:"بیشتر",
+    errorDivZero:"تقسیم بر صفر", errorDomain:"ورودی نامعتبر", errorGeneric:"خطا",
+    copied:"کپی شد!", saved:"در تاریخچه ذخیره شد", memoryCleared:"حافظه پاک شد", memoryStored:"در حافظه ذخیره شد",
+    noMathFound:"عبارت ریاضی قابل تشخیصی یافت نشد. لطفاً دستی وارد کنید.",
+    selectModeFirst:"ابتدا یک حالت انتخاب کنید", enterExpr:"لطفاً عبارت را وارد یا بارگذاری کنید",
+    processingSteps:["تحلیل تصویر","تشخیص اعداد","تشخیص نمادها","بازسازی عبارت","محاسبه","تأیید"]
+  },
+  ar: {
+    exit:"خروج", solveMethod:"اختر طريقة الحل", timerTitle:"جارٍ حل المسألة", timerWait:"يرجى الانتظار حتى انتهاء المؤقت", timerDone:"انتهى الوقت", imageOnlyLimit:"تم اختيار الصورة. يحتاج التعرف التلقائي إلى خدمة ذكاء اصطناعي أو OCR؛ اكتب التعبير أدناه للحصول على إجابة دقيقة.",
+    appName:"سمارت كالك", appTagline:"أكثر من آلة حاسبة",
+    history:"السجل", clearAll:"مسح الكل", noHistory:"لا توجد عمليات بعد",
+    photoSolver:"حل الصور الرياضية", photoNoticeTitle:"حل الصور بالذكاء الاصطناعي",
+    photoNoticeText:"ارفع صورة لمسألة رياضية. التعرف الكامل على التخطيطات المعقدة يحتاج خدمة خلفية. يمكنك أيضاً كتابة التعبير يدوياً.",
+    modeTechnical:"تقني", modeTechnicalDesc:"صيغة وإجابة مختصرة",
+    modeProcedural:"إجرائي", modeProceduralDesc:"شرح خطوة بخطوة",
+    selectImage:"اختر صورة من المعرض", supportedFormats:"يدعم JPG و PNG و WEBP",
+    gallery:"المعرض", camera:"الكاميرا", remove:"إزالة", orTypeExpr:"أو اكتب التعبير:",
+    processImage:"معالجة", processing:"جارٍ المعالجة…",
+    procNote:"معالجة حقيقية جارية. الصور المعقدة قد تحتاج خدمة خلفية.",
+    detectedExpr:"التعبير المكتشف", finalAnswer:"الإجابة النهائية",
+    copyAnswer:"نسخ", saveSolution:"حفظ", solveAnother:"حل آخر",
+    settings:"الإعدادات", language:"اللغة", appearance:"المظهر",
+    calculator:"الآلة الحاسبة", feedback:"التعليقات", about:"حول",
+    fontSize:"حجم الخط", decimalPrecision:"دقة الأرقام العشرية",
+    defaultAngle:"وضع الزاوية الافتراضي", thousandsSep:"فاصل الآلاف",
+    sound:"صوت الزر", vibration:"اهتزاز", animations:"الرسوم المتحركة",
+    haptic:"ردود فعل لمسية", reduceMotion:"تقليل الحركة",
+    version:"الإصدار", resetSettings:"إعادة تعيين الإعدادات",
+    more:"المزيد", privacyNote:"تبقى جميع البيانات على جهازك.",
+    navCalc:"حاسبة", navHistory:"سجل", navPhoto:"صورة",
+    navSettings:"إعدادات", navMore:"المزيد",
+    errorDivZero:"القسمة على صفر", errorDomain:"إدخال غير صالح", errorGeneric:"خطأ",
+    copied:"تم النسخ!", saved:"تم الحفظ في السجل", memoryCleared:"تم مسح الذاكرة", memoryStored:"تم التخزين في الذاكرة",
+    noMathFound:"لم يتم العثور على تعبير رياضي. يرجى كتابته يدوياً.",
+    selectModeFirst:"يرجى اختيار وضع أولاً", enterExpr:"يرجى إدخال أو رفع تعبير",
+    processingSteps:["تحليل الصورة","التعرف على الأرقام","اكتشاف الرموز","إعادة بناء التعبير","الحساب","التحقق"]
+  },
+  zh: {
+    exit:"退出", solveMethod:"选择解题方式", timerTitle:"正在解答你的题目", timerWait:"请等待倒计时结束", timerDone:"时间到", imageOnlyLimit:"已选择图片。自动识别数学题需要 AI/OCR 服务；请输入下方算式以获得准确答案。",
+    appName:"智能计算器", appTagline:"不止是计算器",
+    history:"历史", clearAll:"全部清除", noHistory:"暂无计算记录",
+    photoSolver:"拍照解题", photoNoticeTitle:"AI拍照解题",
+    photoNoticeText:"上传数学题照片。复杂版式的完整识别需要后端服务。您也可以手动输入表达式。",
+    modeTechnical:"技术模式", modeTechnicalDesc:"简洁公式与答案",
+    modeProcedural:"步骤模式", modeProceduralDesc:"逐步详细讲解",
+    selectImage:"从相册选择图片", supportedFormats:"支持 JPG、PNG、WEBP",
+    gallery:"相册", camera:"相机", remove:"移除", orTypeExpr:"或输入表达式：",
+    processImage:"开始处理", processing:"处理中…",
+    procNote:"正在真实处理。复杂图片可能需要后端AI服务。",
+    detectedExpr:"识别到的表达式", finalAnswer:"最终答案",
+    copyAnswer:"复制", saveSolution:"保存", solveAnother:"再解一题",
+    settings:"设置", language:"语言", appearance:"外观",
+    calculator:"计算器", feedback:"反馈", about:"关于",
+    fontSize:"字体大小", decimalPrecision:"小数精度",
+    defaultAngle:"默认角度模式", thousandsSep:"千位分隔符",
+    sound:"按键音", vibration:"振动", animations:"动画",
+    haptic:"触觉反馈", reduceMotion:"减少动态效果",
+    version:"版本", resetSettings:"重置设置",
+    more:"更多", privacyNote:"所有数据保存在您的设备上。",
+    navCalc:"计算器", navHistory:"历史", navPhoto:"拍照",
+    navSettings:"设置", navMore:"更多",
+    errorDivZero:"除以零", errorDomain:"输入无效", errorGeneric:"错误",
+    copied:"已复制！", saved:"已保存到历史", memoryCleared:"内存已清除", memoryStored:"已存入内存",
+    noMathFound:"未识别到数学表达式，请手动输入。",
+    selectModeFirst:"请先选择模式", enterExpr:"请输入或上传表达式",
+    processingSteps:["图像分析","数字识别","符号检测","表达式重建","计算","验证"]
+  },
+  ja: {
+    exit:"終了", solveMethod:"解き方を選択", timerTitle:"問題を解いています", timerWait:"タイマーが終わるまでお待ちください", timerDone:"時間切れ", imageOnlyLimit:"画像を選択しました。数式の自動認識にはAI/OCRサービスが必要です。正確な答えには下に式を入力してください。",
+    appName:"スマートカルク", appTagline:"電卓以上の存在",
+    history:"履歴", clearAll:"すべてクリア", noHistory:"計算履歴がありません",
+    photoSolver:"写真で解く", photoNoticeTitle:"AI写真ソルバー",
+    photoNoticeText:"数学の問題の写真をアップロードしてください。複雑なレイアウトの完全認識にはバックエンドが必要です。手動入力も可能です。",
+    modeTechnical:"テクニカル", modeTechnicalDesc:"簡潔な公式と答え",
+    modeProcedural:"手順説明", modeProceduralDesc:"ステップごとの解説",
+    selectImage:"ギャラリーから画像を選択", supportedFormats:"JPG・PNG・WEBP対応",
+    gallery:"ギャラリー", camera:"カメラ", remove:"削除", orTypeExpr:"または式を入力：",
+    processImage:"処理する", processing:"処理中…",
+    procNote:"実際の処理を実行中です。複雑な画像にはバックエンドが必要な場合があります。",
+    detectedExpr:"検出された式", finalAnswer:"最終回答",
+    copyAnswer:"コピー", saveSolution:"保存", solveAnother:"別の問題を解く",
+    settings:"設定", language:"言語", appearance:"外観",
+    calculator:"電卓", feedback:"フィードバック", about:"情報",
+    fontSize:"フォントサイズ", decimalPrecision:"小数精度",
+    defaultAngle:"デフォルト角度モード", thousandsSep:"桁区切り",
+    sound:"ボタン音", vibration:"振動", animations:"アニメーション",
+    haptic:"触覚フィードバック", reduceMotion:"モーションを減らす",
+    version:"バージョン", resetSettings:"設定をリセット",
+    more:"その他", privacyNote:"すべてのデータは端末に保存されます。",
+    navCalc:"電卓", navHistory:"履歴", navPhoto:"写真",
+    navSettings:"設定", navMore:"その他",
+    errorDivZero:"ゼロ除算", errorDomain:"無効な入力", errorGeneric:"エラー",
+    copied:"コピーしました！", saved:"履歴に保存しました", memoryCleared:"メモリをクリアしました", memoryStored:"メモリに保存しました",
+    noMathFound:"数式を認識できませんでした。手動で入力してください。",
+    selectModeFirst:"先にモードを選択してください", enterExpr:"式を入力またはアップロードしてください",
+    processingSteps:["画像解析","数字認識","記号検出","式の再構築","計算","検証"]
+  },
+  ko: {
+    exit:"나가기", solveMethod:"풀이 방식 선택", timerTitle:"문제를 풀고 있습니다", timerWait:"타이머가 끝날 때까지 기다려 주세요", timerDone:"시간 종료", imageOnlyLimit:"이미지를 선택했습니다. 수식 자동 인식에는 AI/OCR 서비스가 필요합니다. 정확한 답을 위해 아래에 식을 입력하세요.",
+    appName:"스마트캘크", appTagline:"계산기 그 이상",
+    history:"기록", clearAll:"모두 지우기", noHistory:"계산 기록이 없습니다",
+    photoSolver:"사진 수학 풀이", photoNoticeTitle:"AI 사진 풀이",
+    photoNoticeText:"수학 문제 사진을 업로드하세요. 복잡한 레이아웃의 완전한 인식에는 백엔드 서비스가 필요합니다. 수동 입력도 가능합니다.",
+    modeTechnical:"기술 모드", modeTechnicalDesc:"간결한 공식과 답",
+    modeProcedural:"절차 모드", modeProceduralDesc:"단계별 설명",
+    selectImage:"갤러리에서 이미지 선택", supportedFormats:"JPG, PNG, WEBP 지원",
+    gallery:"갤러리", camera:"카메라", remove:"제거", orTypeExpr:"또는 수식 입력:",
+    processImage:"처리", processing:"처리 중…",
+    procNote:"실제 처리가 진행 중입니다. 복잡한 이미지는 백엔드가 필요할 수 있습니다.",
+    detectedExpr:"인식된 수식", finalAnswer:"최종 답",
+    copyAnswer:"복사", saveSolution:"저장", solveAnother:"다른 문제 풀기",
+    settings:"설정", language:"언어", appearance:"외관",
+    calculator:"계산기", feedback:"피드백", about:"정보",
+    fontSize:"글자 크기", decimalPrecision:"소수점 자릿수",
+    defaultAngle:"기본 각도 모드", thousandsSep:"천 단위 구분 기호",
+    sound:"버튼 소리", vibration:"진동", animations:"애니메이션",
+    haptic:"햅틱 피드백", reduceMotion:"동작 줄이기",
+    version:"버전", resetSettings:"설정 초기화",
+    more:"더보기", privacyNote:"모든 데이터는 기기에 저장됩니다.",
+    navCalc:"계산기", navHistory:"기록", navPhoto:"사진",
+    navSettings:"설정", navMore:"더보기",
+    errorDivZero:"0으로 나누기", errorDomain:"잘못된 입력", errorGeneric:"오류",
+    copied:"복사됨!", saved:"기록에 저장됨", memoryCleared:"메모리 지움", memoryStored:"메모리에 저장됨",
+    noMathFound:"수식을 인식하지 못했습니다. 수동으로 입력해 주세요.",
+    selectModeFirst:"먼저 모드를 선택하세요", enterExpr:"수식을 입력하거나 업로드하세요",
+    processingSteps:["이미지 분석","숫자 인식","기호 감지","수식 재구성","계산","검증"]
+  },
+  prs: {
+    exit:"وتل", solveMethod:"روش حل را انتخاب کنید", timerTitle:"مسئله شما در حال حل شدن است", timerWait:"لطفاً تا پایان زمان‌سنج منتظر بمانید", timerDone:"زمان تمام شد", imageOnlyLimit:"عکس انتخاب شد. تشخیص خودکار به سرویس هوش مصنوعی یا OCR نیاز دارد؛ برای پاسخ دقیق عبارت را پایین بنویسید.",
+    appName:"اسمارت‌کالک", appTagline:"بیش از یک ماشین‌حساب",
+    history:"تاریخچه", clearAll:"پاک کردن همه", noHistory:"هنوز محاسبه‌ای نیست",
+    photoSolver:"حل‌کننده عکس ریاضی", photoNoticeTitle:"حل‌کننده عکس با هوش مصنوعی",
+    photoNoticeText:"عکس مسئله ریاضی را بارگذاری کنید. تشخیص کامل طرح‌های پیچیده نیاز به سرویس بک‌اند دارد. می‌توانید عبارت را دستی هم وارد کنید.",
+    modeTechnical:"تخنیکی", modeTechnicalDesc:"فرمول و پاسخ مختصر",
+    modeProcedural:"گام‌به‌گام", modeProceduralDesc:"توضیح مرحله‌به‌مرحله",
+    selectImage:"انتخاب تصویر از گالری", supportedFormats:"پشتیبانی از JPG، PNG، WEBP",
+    gallery:"گالری", camera:"کمره", remove:"حذف", orTypeExpr:"یا عبارت را تایپ کنید:",
+    processImage:"پردازش", processing:"در حال پردازش…",
+    procNote:"پردازش واقعی در جریان است. تصاویر پیچیده ممکن است به بک‌اند نیاز داشته باشند.",
+    detectedExpr:"عبارت تشخیص‌داده‌شده", finalAnswer:"پاسخ نهایی",
+    copyAnswer:"کپی", saveSolution:"ذخیره", solveAnother:"حل مورد دیگر",
+    settings:"تنظیمات", language:"زبان", appearance:"ظاهر",
+    calculator:"ماشین‌حساب", feedback:"بازخورد", about:"درباره",
+    fontSize:"اندازه فونت", decimalPrecision:"دقت اعشار",
+    defaultAngle:"حالت زاویه پیش‌فرض", thousandsSep:"جداکننده هزارگان",
+    sound:"صدای دکمه", vibration:"لرزش", animations:"انیمیشن",
+    haptic:"بازخورد لمسی", reduceMotion:"کاهش حرکت",
+    version:"نسخه", resetSettings:"بازنشانی تنظیمات",
+    more:"بیشتر", privacyNote:"همه داده‌ها روی دستگاه شما می‌ماند.",
+    navCalc:"ماشین‌حساب", navHistory:"تاریخچه", navPhoto:"عکس",
+    navSettings:"تنظیمات", navMore:"بیشتر",
+    errorDivZero:"تقسیم بر صفر", errorDomain:"ورودی نامعتبر", errorGeneric:"خطا",
+    copied:"کپی شد!", saved:"در تاریخچه ذخیره شد", memoryCleared:"حافظه پاک شد", memoryStored:"در حافظه ذخیره شد",
+    noMathFound:"عبارت ریاضی قابل تشخیصی یافت نشد. لطفاً دستی وارد کنید.",
+    selectModeFirst:"ابتدا یک حالت انتخاب کنید", enterExpr:"لطفاً عبارت را وارد یا بارگذاری کنید",
+    processingSteps:["تحلیل تصویر","تشخیص اعداد","تشخیص نمادها","بازسازی عبارت","محاسبه","تأیید"]
+  },
+  tr: {
+    exit:"Çıkış", solveMethod:"Çözüm yöntemini seçin", timerTitle:"Sorunuz çözülüyor", timerWait:"Sayaç bitene kadar bekleyin", timerDone:"Süre doldu", imageOnlyLimit:"Görsel seçildi. Otomatik matematik tanıma için AI/OCR hizmeti gerekir; doğru yanıt için ifadeyi aşağıya yazın.",
+    appName:"SmartCalc", appTagline:"Hesap Makinesinden Daha Fazlası",
+    history:"Geçmiş", clearAll:"Tümünü Temizle", noHistory:"Henüz hesaplama yok",
+    photoSolver:"Fotoğrafla Çöz", photoNoticeTitle:"Yapay Zeka Fotoğraf Çözücü",
+    photoNoticeText:"Bir matematik sorusu fotoğrafı yükleyin. Karmaşık düzenlerin tam tanınması için arka uç servisi gerekir. İfadeyi elle de yazabilirsiniz.",
+    modeTechnical:"Teknik", modeTechnicalDesc:"Kısa formül ve cevap",
+    modeProcedural:"Adım Adım", modeProceduralDesc:"Adım adım açıklama",
+    selectImage:"Galeriden resim seç", supportedFormats:"JPG, PNG, WEBP desteklenir",
+    gallery:"Galeri", camera:"Kamera", remove:"Kaldır", orTypeExpr:"Veya ifadeyi yazın:",
+    processImage:"İşle", processing:"İşleniyor…",
+    procNote:"Gerçek işlem devam ediyor. Karmaşık görseller arka uç gerektirebilir.",
+    detectedExpr:"Algılanan İfade", finalAnswer:"Son Cevap",
+    copyAnswer:"Kopyala", saveSolution:"Kaydet", solveAnother:"Başka Çöz",
+    settings:"Ayarlar", language:"Dil", appearance:"Görünüm",
+    calculator:"Hesap Makinesi", feedback:"Geri Bildirim", about:"Hakkında",
+    fontSize:"Yazı Boyutu", decimalPrecision:"Ondalık Hassasiyeti",
+    defaultAngle:"Varsayılan Açı Modu", thousandsSep:"Binlik Ayırıcı",
+    sound:"Düğme Sesi", vibration:"Titreşim", animations:"Animasyonlar",
+    haptic:"Dokunsal Geri Bildirim", reduceMotion:"Hareketi Azalt",
+    version:"Sürüm", resetSettings:"Ayarları Sıfırla",
+    more:"Daha Fazla", privacyNote:"Tüm veriler cihazınızda kalır.",
+    navCalc:"Hesap", navHistory:"Geçmiş", navPhoto:"Foto",
+    navSettings:"Ayarlar", navMore:"Daha",
+    errorDivZero:"Sıfıra bölme", errorDomain:"Geçersiz giriş", errorGeneric:"Hata",
+    copied:"Kopyalandı!", saved:"Geçmişe kaydedildi", memoryCleared:"Bellek temizlendi", memoryStored:"Belleğe kaydedildi",
+    noMathFound:"Tanınabilir matematik ifadesi bulunamadı. Lütfen elle girin.",
+    selectModeFirst:"Lütfen önce bir mod seçin", enterExpr:"Lütfen bir ifade girin veya yükleyin",
+    processingSteps:["Görüntü Analizi","Sayı Tanıma","Sembol Algılama","İfade Yeniden Oluşturma","Hesaplama","Doğrulama"]
+  },
+  ru: {
+    exit:"Выход", solveMethod:"Выберите способ решения", timerTitle:"Решаем вашу задачу", timerWait:"Дождитесь окончания таймера", timerDone:"Время вышло", imageOnlyLimit:"Изображение выбрано. Для автоматического распознавания нужен сервис AI/OCR; введите выражение ниже для точного ответа.",
+    appName:"SmartCalc", appTagline:"Больше, чем калькулятор",
+    history:"История", clearAll:"Очистить всё", noHistory:"Пока нет вычислений",
+    photoSolver:"Решение по фото", photoNoticeTitle:"AI-решатель по фото",
+    photoNoticeText:"Загрузите фото математической задачи. Полное распознавание сложных макетов требует backend-сервиса. Можно также ввести выражение вручную.",
+    modeTechnical:"Технический", modeTechnicalDesc:"Краткая формула и ответ",
+    modeProcedural:"Пошаговый", modeProceduralDesc:"Подробное объяснение",
+    selectImage:"Выбрать изображение из галереи", supportedFormats:"Поддерживаются JPG, PNG, WEBP",
+    gallery:"Галерея", camera:"Камера", remove:"Удалить", orTypeExpr:"Или введите выражение:",
+    processImage:"Обработать", processing:"Обработка…",
+    procNote:"Идёт реальная обработка. Сложные изображения могут потребовать backend.",
+    detectedExpr:"Распознанное выражение", finalAnswer:"Итоговый ответ",
+    copyAnswer:"Копировать", saveSolution:"Сохранить", solveAnother:"Решить ещё",
+    settings:"Настройки", language:"Язык", appearance:"Внешний вид",
+    calculator:"Калькулятор", feedback:"Обратная связь", about:"О приложении",
+    fontSize:"Размер шрифта", decimalPrecision:"Точность",
+    defaultAngle:"Режим угла по умолчанию", thousandsSep:"Разделитель тысяч",
+    sound:"Звук кнопок", vibration:"Вибрация", animations:"Анимации",
+    haptic:"Тактильный отклик", reduceMotion:"Уменьшить движение",
+    version:"Версия", resetSettings:"Сбросить настройки",
+    more:"Ещё", privacyNote:"Все данные хранятся на вашем устройстве.",
+    navCalc:"Калькулятор", navHistory:"История", navPhoto:"Фото",
+    navSettings:"Настройки", navMore:"Ещё",
+    errorDivZero:"Деление на ноль", errorDomain:"Неверный ввод", errorGeneric:"Ошибка",
+    copied:"Скопировано!", saved:"Сохранено в историю", memoryCleared:"Память очищена", memoryStored:"Сохранено в память",
+    noMathFound:"Математическое выражение не распознано. Введите вручную.",
+    selectModeFirst:"Сначала выберите режим", enterExpr:"Введите или загрузите выражение",
+    processingSteps:["Анализ изображения","Распознавание чисел","Обнаружение символов","Восстановление выражения","Вычисление","Проверка"]
+  }
+};
+const LANG_META = {
+  en:{name:"English",dir:"ltr",digits:"latn"},
+  fa:{name:"فارسی",dir:"rtl",digits:"arabext"},
+  ar:{name:"العربية",dir:"rtl",digits:"arab"},
+  zh:{name:"中文",dir:"ltr",digits:"latn"},
+  ja:{name:"日本語",dir:"ltr",digits:"latn"},
+  ko:{name:"한국어",dir:"ltr",digits:"latn"},
+  prs:{name:"دری",dir:"rtl",digits:"arabext"},
+  tr:{name:"Türkçe",dir:"ltr",digits:"latn"},
+  ru:{name:"Русский",dir:"ltr",digits:"latn"}
+};
+const DIGIT_MAPS = { latn:"0123456789", arab:"٠١٢٣٤٥٦٧٨٩", arabext:"۰۱۲۳۴۵۶۷۸۹" };
+
+class SmartCalc {
+  constructor() {
+    this.expression=""; this.result="0"; this.memory=0; this.angleMode="deg";
+    this.justCalculated=false; this.history=[]; this.photoHistory=[];
+    this.currentPage="calc"; this.photoMode="technical"; this.currentImage=null;
+    this.settings={ lang:"en", theme:"purple", sound:false, vibrate:false, animations:true,
+      haptic:false, reduceMotion:false, precision:8, thousands:false, fontSize:16, angle:"deg" };
+    this.load(); this.initUI(); this.bind(); this.applyLang(); this.applyTheme();
+    this.updateDisplay(); this.renderHistory();
+  }
+  load() {
+    try {
+      const s=localStorage.getItem("sc_settings"); if(s) this.settings={...this.settings,...JSON.parse(s)};
+      const h=localStorage.getItem("sc_history"); if(h) this.history=JSON.parse(h);
+      const ph=localStorage.getItem("sc_photo_history"); if(ph) this.photoHistory=JSON.parse(ph);
+      this.angleMode=this.settings.angle||"deg";
+    } catch(e){}
+  }
+  saveSettings(){ localStorage.setItem("sc_settings",JSON.stringify(this.settings)); }
+  saveHistory(){ localStorage.setItem("sc_history",JSON.stringify(this.history.slice(0,80))); }
+  savePhotoHistory(){ localStorage.setItem("sc_photo_history",JSON.stringify(this.photoHistory.slice(0,40))); }
+  t(key){ const p=I18N[this.settings.lang]||I18N.en; return p[key]??I18N.en[key]??key; }
+  applyLang(){
+    const meta=LANG_META[this.settings.lang]||LANG_META.en;
+    document.documentElement.lang=this.settings.lang;
+    document.documentElement.dir=meta.dir;
+    document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent=this.t(el.getAttribute("data-i18n")); });
+    const chip=document.getElementById("langChip"); if(chip) chip.textContent="🌐 "+meta.name;
+    this.renderLangGrid(); this.updateDisplay();
+    const manual=document.getElementById("manualExpr");
+    if(manual) manual.placeholder=this.settings.lang==="fa"||this.settings.lang==="prs"?"مثلاً ۱۲۵ × ۸ + ۳۶":"e.g. 125 × 8 + 36";
+    this.renderHistory();
+  }
+  toLocaleDigits(str){
+    const meta=LANG_META[this.settings.lang]||LANG_META.en;
+    const map=DIGIT_MAPS[meta.digits]||DIGIT_MAPS.latn;
+    if(map===DIGIT_MAPS.latn) return str;
+    return String(str).replace(/[0-9]/g,d=>map[d]);
+  }
+  fromLocaleDigits(str){
+    let s=String(str);
+    for(const [name,digits] of Object.entries(DIGIT_MAPS)){
+      if(name==="latn") continue;
+      for(let i=0;i<10;i++) s=s.split(digits[i]).join(String(i));
+    }
+    return s;
+  }
+  applyTheme(){
+    document.body.className="";
+    const t=this.settings.theme;
+    if(t&&t!=="purple") document.body.classList.add("theme-"+t);
+    this.renderThemeGrid();
+  }
+  initUI(){
+    this.renderLangGrid(); this.renderThemeGrid();
+    this.syncToggle("toggleSound",this.settings.sound);
+    this.syncToggle("toggleVibrate",this.settings.vibrate);
+    this.syncToggle("toggleAnim",this.settings.animations);
+    this.syncToggle("toggleHaptic",this.settings.haptic);
+    this.syncToggle("toggleReduce",this.settings.reduceMotion);
+    this.syncToggle("toggleThousands",this.settings.thousands);
+    document.getElementById("precisionSelect").value=this.settings.precision;
+    document.getElementById("angleSelect").value=this.settings.angle;
+    document.getElementById("fontSizeSelect").value=this.settings.fontSize;
+    document.getElementById("degBadge").textContent=this.angleMode.toUpperCase();
+  }
+  syncToggle(id,on){ const el=document.getElementById(id); if(el) el.classList.toggle("on",!!on); }
+  renderLangGrid(){
+    const grid=document.getElementById("langGrid"); if(!grid) return;
+    grid.innerHTML=Object.keys(LANG_META).map(code=>{
+      const m=LANG_META[code];
+      return `<div class="lang-opt ${code===this.settings.lang?'selected':''}" data-lang="${code}">${m.name}</div>`;
+    }).join("");
+    grid.querySelectorAll(".lang-opt").forEach(el=>{
+      el.onclick=()=>{ this.settings.lang=el.dataset.lang; this.saveSettings(); this.applyLang(); };
+    });
+  }
+  renderThemeGrid(){
+    const grid=document.getElementById("themeGrid"); if(!grid) return;
+    const themes=[{id:"purple",label:"Neon"},{id:"blue",label:"Blue"},{id:"cyan",label:"Cyan"},
+      {id:"emerald",label:"Emerald"},{id:"rose",label:"Rose"},{id:"amoled",label:"AMOLED"},{id:"light",label:"Light"}];
+    grid.innerHTML=themes.map(t=>`<div class="theme-opt ${t.id===this.settings.theme?'selected':''}" data-theme="${t.id}">${t.label}</div>`).join("");
+    grid.querySelectorAll(".theme-opt").forEach(el=>{
+      el.onclick=()=>{ this.settings.theme=el.dataset.theme; this.saveSettings(); this.applyTheme(); };
+    });
+  }
+  showPage(name){
+    this.currentPage=name;
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    const page=document.getElementById("page"+name.charAt(0).toUpperCase()+name.slice(1));
+    if(page) page.classList.add("active");
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.page===name));
+  }
+  inputDigit(d){
+    if(this.justCalculated){ this.expression=""; this.justCalculated=false; }
+    if(d==="."){ const parts=this.expression.split(/[+\−×÷()^]/); if((parts[parts.length-1]||"").includes(".")) return; if(!parts[parts.length-1]) this.expression+="0"; }
+    this.expression+=d; this.updateDisplay(); this.liveEval();
+  }
+  handleAction(a){
+    const map={
+      ac:()=>this.allClear(), ce:()=>this.clearEntry(), backspace:()=>this.backspace(), equals:()=>this.calculate(),
+      add:()=>this.appendOp("+"), subtract:()=>this.appendOp("−"), multiply:()=>this.appendOp("×"), divide:()=>this.appendOp("÷"),
+      "(":()=>this.appendParen("("), ")":()=>this.appendParen(")"),
+      "%":()=>this.applyUnary(v=>v/100), negate:()=>this.negate(),
+      sin:()=>this.applyUnary(v=>Math.sin(this.toRad(v))), cos:()=>this.applyUnary(v=>Math.cos(this.toRad(v))),
+      tan:()=>this.applyUnary(v=>Math.tan(this.toRad(v))),
+      log:()=>this.applyUnary(v=>{if(v<=0)throw 0;return Math.log10(v);}),
+      ln:()=>this.applyUnary(v=>{if(v<=0)throw 0;return Math.log(v);}),
+      sqrt:()=>this.applyUnary(v=>{if(v<0)throw 0;return Math.sqrt(v);}),
+      square:()=>this.applyUnary(v=>v*v), pow:()=>this.appendOp("^"),
+      reciprocal:()=>this.applyUnary(v=>{if(v===0)throw 0;return 1/v;}),
+      fact:()=>this.applyUnary(v=>this.factorial(v)),
+      pi:()=>this.insertConst(Math.PI), e:()=>this.insertConst(Math.E),
+      mc:()=>{this.memory=0;this.toast(this.t("memoryCleared"));},
+      mr:()=>this.insertConst(this.memory),
+      mplus:()=>{this.memory+=parseFloat(this.fromLocaleDigits(this.result))||0;this.toast("M+");},
+      mminus:()=>{this.memory-=parseFloat(this.fromLocaleDigits(this.result))||0;this.toast("M−");},
+      ms:()=>{this.memory=parseFloat(this.fromLocaleDigits(this.result))||0;this.toast(this.t("memoryStored"));}
+    };
+    if(map[a]) map[a]();
+  }
+  allClear(){ this.expression=""; this.result="0"; this.justCalculated=false; this.updateDisplay(); }
+  clearEntry(){ if(this.justCalculated) return this.allClear(); this.expression=this.expression.replace(/([+\−×÷^()]|\d+\.?\d*|\.\d+)$/,""); if(!this.expression) this.result="0"; this.updateDisplay(); this.liveEval(); }
+  backspace(){ if(this.justCalculated) return this.allClear(); this.expression=this.expression.slice(0,-1); if(!this.expression) this.result="0"; this.updateDisplay(); this.liveEval(); }
+  appendOp(op){ if(this.justCalculated){this.expression=this.fromLocaleDigits(this.result);this.justCalculated=false;} if(!this.expression&&op==="−"){this.expression="−";this.updateDisplay();return;} if(/[+\−×÷^]$/.test(this.expression)) this.expression=this.expression.slice(0,-1)+op; else if(this.expression) this.expression+=op; this.updateDisplay(); }
+  appendParen(p){ if(this.justCalculated){this.expression="";this.justCalculated=false;} this.expression+=p; this.updateDisplay(); this.liveEval(); }
+  negate(){ if(this.justCalculated){this.expression=this.fromLocaleDigits(this.result);this.justCalculated=false;} if(!this.expression||this.expression==="0") this.expression="−"; else if(this.expression.startsWith("−")) this.expression=this.expression.slice(1); else this.expression="−("+this.expression+")"; this.updateDisplay(); this.liveEval(); }
+  applyUnary(fn){ if(this.justCalculated){this.expression=this.fromLocaleDigits(this.result);this.justCalculated=false;} let num=this.safeEval(this.expression||this.fromLocaleDigits(this.result)); if(num===null) num=0; try{ const res=fn(num); this.expression=this.formatNum(res); this.result=this.expression; this.justCalculated=true; this.updateDisplay(); }catch(e){ this.result=this.t("errorDomain"); this.updateDisplay(); } }
+  insertConst(v){ if(this.justCalculated){this.expression="";this.justCalculated=false;} if(/\d$/.test(this.expression)) this.expression+="×"; this.expression+=this.formatNum(v); this.updateDisplay(); this.liveEval(); }
+  calculate(){ if(!this.expression) return; try{ const val=this.safeEval(this.expression); if(val===null||!isFinite(val)){this.result=this.t("errorGeneric");this.updateDisplay();return;} const formatted=this.formatNum(val); this.addHistory(this.expression,formatted); this.result=formatted; this.justCalculated=true; this.expression=this.fromLocaleDigits(formatted); this.updateDisplay(); }catch(e){ this.result=this.t("errorGeneric"); this.updateDisplay(); } }
+  liveEval(){ if(!this.expression||/[+\−×÷^]$/.test(this.expression)) return; try{ const val=this.safeEval(this.expression); if(val!==null&&isFinite(val)){ this.result=this.formatNum(val); this.updateDisplay(false); } }catch(e){} }
+  toRad(v){ return this.angleMode==="deg"?v*Math.PI/180:v; }
+  factorial(n){ if(n<0||!Number.isInteger(n)||n>170) throw 0; let r=1; for(let i=2;i<=n;i++) r*=i; return r; }
+  safeEval(expr){ if(!expr||!expr.trim()) return null; let s=this.fromLocaleDigits(expr).replace(/[xX×]/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/\^/g,"**").replace(/π/g,"("+Math.PI+")").replace(/\be\b/g,"("+Math.E+")"); try{ const fn=new Function("return ("+s+")"); const r=fn(); return (typeof r==="number"&&isFinite(r))?r:null; }catch(e){ return null; } }
+  formatNum(num){ if(typeof num!=="number"||!isFinite(num)) return this.t("errorGeneric"); const p=this.settings.precision; let str; if(Math.abs(num)>1e12||(Math.abs(num)<1e-9&&num!==0)) str=num.toExponential(Math.min(p-1,8)); else { str=Number(num.toPrecision(p)).toString(); if(str.includes(".")) str=str.replace(/\.?0+$/,""); } if(this.settings.thousands&&!str.includes("e")){ const [a,b]=str.split("."); str=a.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(b?"."+b:""); } return this.toLocaleDigits(str); }
+  updateDisplay(updExpr=true){ const exprEl=document.getElementById("expression"); const resEl=document.getElementById("result"); if(updExpr) exprEl.textContent=this.toLocaleDigits(this.expression||""); resEl.textContent=this.toLocaleDigits(this.result); resEl.classList.remove("small","tiny"); if(this.result.length>11) resEl.classList.add("small"); if(this.result.length>16) resEl.classList.add("tiny"); }
+  addHistory(expr,result){ this.history.unshift({expr,result,time:Date.now()}); if(this.history.length>80) this.history.pop(); this.saveHistory(); this.renderHistory(); }
+  renderHistory(){ const list=document.getElementById("historyList"); if(!this.history.length){ list.innerHTML=`<div class="empty-state"><div style="font-size:36px;opacity:.4">🕒</div><div>${this.t("noHistory")}</div></div>`; return; } list.innerHTML=this.history.map((item,i)=>`<div class="history-item" data-i="${i}"><div class="h-expr">${this.esc(this.toLocaleDigits(item.expr))}</div><div class="h-result">= ${this.esc(this.toLocaleDigits(item.result))}</div><div class="h-time">${new Date(item.time).toLocaleString()}</div></div>`).join(""); list.querySelectorAll(".history-item").forEach(el=>{ el.onclick=()=>{ const item=this.history[+el.dataset.i]; this.expression=this.fromLocaleDigits(item.result); this.result=item.result; this.justCalculated=true; this.updateDisplay(); this.showPage("calc"); }; }); }
+  esc(t){ const d=document.createElement("div"); d.textContent=t; return d.innerHTML; }
+  setPhotoMode(mode){ this.photoMode=mode; document.getElementById("modeTech").classList.toggle("selected",mode==="technical"); document.getElementById("modeProc").classList.toggle("selected",mode==="procedural"); }
+  handleImageFile(file){ if(!file||(!file.type.startsWith("image/")&&!/\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(file.name))) { this.toast(this.t("errorDomain")); return; } const reader=new FileReader(); reader.onload=e=>{ this.currentImage=e.target.result; const img=document.getElementById("uploadPreview"); img.src=this.currentImage; img.classList.remove("hidden"); document.getElementById("uploadPlaceholder").classList.add("hidden"); document.getElementById("uploadZone").classList.add("has-image"); document.getElementById("btnRemoveImg").disabled=false; document.getElementById("removeImageX").classList.remove("hidden"); document.getElementById("btnProcess").disabled=false; }; reader.readAsDataURL(file); }
+  removeImage(){ this.currentImage=null; document.getElementById("uploadPreview").classList.add("hidden"); document.getElementById("uploadPlaceholder").classList.remove("hidden"); document.getElementById("uploadZone").classList.remove("has-image"); document.getElementById("btnRemoveImg").disabled=true; document.getElementById("removeImageX").classList.add("hidden"); document.getElementById("btnProcess").disabled=!document.getElementById("manualExpr").value.trim(); }
+  async processPhoto(){
+    const manual=document.getElementById("manualExpr").value.trim();
+    if(!this.currentImage&&!manual){this.toast(this.t("enterExpr"));return;}
+    this.pendingExpression=manual;this.timerRemaining=180;
+    const overlay=document.getElementById("timerOverlay"),img=document.getElementById("timerImage");
+    img.src=this.currentImage||"";img.style.display=this.currentImage?"block":"none";
+    const answerBox=document.getElementById("timerAnswer");answerBox.classList.remove("show");answerBox.innerHTML="";
+    document.getElementById("timerCount").textContent="03:00";overlay.classList.add("show");
+    this.timerInterval=setInterval(()=>this.tickTimer(),1000);
+  }
+  tickTimer(){
+    this.timerRemaining=Math.max(0,this.timerRemaining-1);
+    const m=Math.floor(this.timerRemaining/60),sec=this.timerRemaining%60;
+    document.getElementById("timerCount").textContent=String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+    if(this.timerRemaining===0){
+      clearInterval(this.timerInterval);this.timerInterval=null;
+      const box=document.getElementById("timerAnswer");box.classList.add("show");
+      if(this.pendingExpression){
+        const expr=this.normalizeMathExpression(this.pendingExpression),val=this.safeEval(expr);
+        if(val!==null&&isFinite(val)){const answer=this.formatNum(val);box.innerHTML=`<div class="answer-label">${this.t("timerDone")}</div><div>${this.esc(expr)} = <strong>${this.esc(answer)}</strong></div>`;this.showPhotoResult(expr,answer,this.photoMode);}
+        else box.textContent=this.t("errorGeneric");
+      }else{box.textContent=this.t("imageOnlyLimit");this.toast(this.t("imageOnlyLimit"));}
+    }
+  }
+  closeTimer(){if(this.timerInterval){clearInterval(this.timerInterval);this.timerInterval=null;}document.getElementById("timerOverlay").classList.remove("show");}
+  zoomImage(src){if(!src)return;document.getElementById("zoomImage").src=src;document.getElementById("imageZoom").classList.add("show");}
+  normalizeMathExpression(value){return this.fromLocaleDigits(String(value)).replace(/[xX×*]/g,"×").replace(/[÷/]/g,"÷").replace(/[−–]/g,"−").replace(/[＋]/g,"+").replace(/\s+/g,"");}
+  showPhotoResult(expr,answer,mode){ document.getElementById("detectedExpr").textContent=this.toLocaleDigits(expr); document.getElementById("finalAnswer").textContent=this.toLocaleDigits(answer); const stepsBox=document.getElementById("stepsContainer"); stepsBox.innerHTML=""; if(mode==="procedural"){ const steps=this.generateSteps(expr,answer); steps.forEach((s,i)=>{ stepsBox.innerHTML+=`<div class="step-card"><div class="step-num">${this.t("modeProcedural")} — ${i+1}</div><div class="step-text">${s.text}</div>${s.result?`<div class="step-result">${this.toLocaleDigits(s.result)}</div>`:""}</div>`; }); } else { stepsBox.innerHTML=`<div class="answer-card"><div class="answer-label">${this.t("modeTechnical")}</div><div class="step-text" style="margin-top:6px">${this.toLocaleDigits(expr)} = ${this.toLocaleDigits(answer)}</div></div>`; } document.getElementById("photoResult").classList.add("show"); this.photoHistory.unshift({expr,answer,mode,time:Date.now()}); this.savePhotoHistory(); }
+  generateSteps(expr,answer){ const steps=[]; steps.push({text:`${this.t("detectedExpr")}: ${expr}`}); if(expr.includes("(")) steps.push({text:"Evaluate parentheses first (order of operations)."}); if(/[×÷]/.test(expr)) steps.push({text:"Multiplication and division left to right."}); if(/[+\−]/.test(expr)) steps.push({text:"Addition and subtraction left to right."}); steps.push({text:this.t("finalAnswer"),result:answer}); return steps; }
+  toast(msg){ const t=document.getElementById("toast"); if(this.toastTimeout) clearTimeout(this.toastTimeout); t.textContent=msg; t.classList.add("show"); this.toastTimeout=setTimeout(()=>{t.classList.remove("show");this.toastTimeout=null;},4000); }
+  playSound(){ if(!this.settings.sound) return; try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); const g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=780; o.type="sine"; g.gain.setValueAtTime(0.04,ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.07); o.start(); o.stop(ctx.currentTime+0.07); }catch(e){} }
+  vibrate(ms=12){ if(this.settings.vibrate&&navigator.vibrate) navigator.vibrate(ms); }
+  bind(){
+    document.querySelectorAll(".nav-item").forEach(n=>{ n.onclick=()=>this.showPage(n.dataset.page); });
+    document.getElementById("btnSettingsQuick").onclick=()=>this.showPage("settings");
+    document.getElementById("btnExitSettings").onclick=()=>this.showPage("calc");
+    document.getElementById("btnExitTimer").onclick=()=>this.closeTimer();
+    document.getElementById("uploadPreview").onclick=()=>this.zoomImage(this.currentImage);
+    document.getElementById("timerImage").onclick=()=>this.zoomImage(this.currentImage);
+    document.getElementById("removeImageX").onclick=e=>{e.stopPropagation();this.removeImage();};
+    document.getElementById("imageZoom").onclick=()=>document.getElementById("imageZoom").classList.remove("show");
+    document.getElementById("btnHistoryQuick").onclick=()=>this.showPage("history");
+    document.getElementById("langChip").onclick=()=>this.showPage("settings");
+    document.getElementById("btnGrid").addEventListener("click",e=>{ const btn=e.target.closest(".btn"); if(!btn) return; this.playSound(); this.vibrate(); if(btn.dataset.v!==undefined) this.inputDigit(btn.dataset.v); else if(btn.dataset.a) this.handleAction(btn.dataset.a); });
+    document.getElementById("degBadge").onclick=()=>{ this.angleMode=this.angleMode==="deg"?"rad":"deg"; this.settings.angle=this.angleMode; this.saveSettings(); document.getElementById("degBadge").textContent=this.angleMode.toUpperCase(); };
+    document.getElementById("clearHistoryBtn").onclick=()=>{ this.history=[]; this.saveHistory(); this.renderHistory(); };
+    document.getElementById("modeTech").onclick=()=>this.setPhotoMode("technical");
+    document.getElementById("modeProc").onclick=()=>this.setPhotoMode("procedural");
+    const fileInput=document.getElementById("fileInput");
+    document.getElementById("btnGallery").onclick=()=>{ fileInput.removeAttribute("capture"); fileInput.click(); };
+    document.getElementById("btnCamera").onclick=()=>{ fileInput.setAttribute("capture","environment"); fileInput.click(); };
+    document.getElementById("uploadZone").onclick=()=>fileInput.click();
+    fileInput.onchange=e=>{ if(e.target.files[0]) this.handleImageFile(e.target.files[0]); };
+    document.getElementById("btnRemoveImg").onclick=()=>this.removeImage();
+    document.getElementById("manualExpr").oninput=e=>{ document.getElementById("btnProcess").disabled=!e.target.value.trim()&&!this.currentImage; };
+    document.getElementById("btnProcess").onclick=()=>this.processPhoto();
+    document.getElementById("btnCopyAns").onclick=()=>{ const t=document.getElementById("finalAnswer").textContent; navigator.clipboard.writeText(this.fromLocaleDigits(t)).then(()=>this.toast(this.t("copied"))); };
+    document.getElementById("btnSaveSol").onclick=()=>this.toast(this.t("saved"));
+    document.getElementById("btnAnother").onclick=()=>{ document.getElementById("photoResult").classList.remove("show"); this.removeImage(); document.getElementById("manualExpr").value=""; };
+    ["toggleSound","toggleVibrate","toggleAnim","toggleHaptic","toggleReduce","toggleThousands"].forEach(id=>{
+      document.getElementById(id).onclick=e=>{ e.currentTarget.classList.toggle("on"); const on=e.currentTarget.classList.contains("on"); const key={toggleSound:"sound",toggleVibrate:"vibrate",toggleAnim:"animations",toggleHaptic:"haptic",toggleReduce:"reduceMotion",toggleThousands:"thousands"}[id]; this.settings[key]=on; this.saveSettings(); };
+    });
+    document.getElementById("precisionSelect").onchange=e=>{ this.settings.precision=+e.target.value; this.saveSettings(); this.updateDisplay(); };
+    document.getElementById("angleSelect").onchange=e=>{ this.settings.angle=e.target.value; this.angleMode=e.target.value; this.saveSettings(); document.getElementById("degBadge").textContent=this.angleMode.toUpperCase(); };
+    document.getElementById("fontSizeSelect").onchange=e=>{ this.settings.fontSize=+e.target.value; this.saveSettings(); document.documentElement.style.fontSize=e.target.value+"px"; };
+    document.getElementById("btnResetSettings").onclick=()=>{ localStorage.removeItem("sc_settings"); location.reload(); };
+    document.addEventListener("keydown",e=>{
+      if(this.currentPage!=="calc") return;
+      const k=e.key;
+      if(k>="0"&&k<="9"){ e.preventDefault(); this.inputDigit(k); this.playSound(); }
+      else if(k==="."){ e.preventDefault(); this.inputDigit("."); }
+      else if(k==="+"||k==="-"){ e.preventDefault(); this.appendOp(k==="+"?"+":"−"); }
+      else if(k==="*"||k==="x"){ e.preventDefault(); this.appendOp("×"); }
+      else if(k==="/"){ e.preventDefault(); this.appendOp("÷"); }
+      else if(k==="Enter"||k==="="){ e.preventDefault(); this.calculate(); }
+      else if(k==="Backspace"){ e.preventDefault(); this.backspace(); }
+      else if(k==="Escape"){ e.preventDefault(); this.allClear(); }
+      else if(k==="("||k===")"){ e.preventDefault(); this.appendParen(k); }
+    });
+  }
+}
+const app=new SmartCalc();
+window.app=app;
+</script>
+</body>
+</html>
