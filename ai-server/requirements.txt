@@ -1,5 +1,10 @@
-fastapi>=0.115.0,<1.0.0
-uvicorn[standard]>=0.30.0,<1.0.0
-python-multipart>=0.0.9
-openai>=1.60.0
-pydantic>=2.8.0
+services:
+  - type: web
+    name: smartcalc-ai-server
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
